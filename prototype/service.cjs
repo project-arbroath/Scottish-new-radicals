@@ -10,8 +10,9 @@ const ACCEPTED = Object.freeze({ status: 'check_email', message: 'If this reques
 
 function createService({ pool, mail, encryptionKey, lookupKey, keyVersion = 'synthetic-v1', origin,
   declarationVersion = 'synthetic-v1', consentVersion = 'synthetic-v1',
-  syntheticOnly = false, enforceEmailAbuse = false, now = () => new Date(), makeReference = c.publicReference }) {
+  syntheticOnly = false, enforceEmailAbuse = false, confirmationLifetimeMs = 30 * 60 * 1000, now = () => new Date(), makeReference = c.publicReference }) {
   if (syntheticOnly !== true) throw new Error('Synthetic-only opt-in required');
+  if (!Number.isSafeInteger(confirmationLifetimeMs) || confirmationLifetimeMs < 60000 || confirmationLifetimeMs > 30 * 60 * 1000) throw new Error('Invalid confirmation lifetime');
   if (!Buffer.isBuffer(encryptionKey) || encryptionKey.length !== 32 || !Buffer.isBuffer(lookupKey) || lookupKey.length !== 32 || timingSafeEqual(encryptionKey, lookupKey)) throw new Error('Independent 32-byte keys required');
   const app = new URL(origin);
   if (!['http:', 'https:'].includes(app.protocol) || app.username || app.password || app.origin !== origin) throw new Error('Expected exact application origin');
@@ -69,7 +70,7 @@ function createService({ pool, mail, encryptionKey, lookupKey, keyVersion = 'syn
       const createdAt = stamp();
       if (pending && new Date(pending.expires_at) > createdAt) return pending.id;
       if (pending) await client.query('DELETE FROM declaration_private.pending_requests WHERE id=$1', [pending.id]);
-      const id = randomUUID(), token = c.token(), expiresAt = new Date(+createdAt + 30 * 60 * 1000);
+      const id = randomUUID(), token = c.token(), expiresAt = new Date(+createdAt + confirmationLifetimeMs);
       await client.query(`INSERT INTO declaration_private.pending_requests
         (id,email_lookup,encrypted_details,confirmation_digest,declaration_version,consent_version,consented_at,created_at,expires_at)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8)`, [id, lookup, encode({ name: input.name.trim(), email }, id), c.digest(token), declarationVersion, consentVersion, createdAt, expiresAt]);

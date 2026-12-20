@@ -35,7 +35,7 @@ function createStagingRuntime(env, origin) {
   const pool = new pg.Pool({ ...database, max: 2 });
   pool.on('error', () => {});
   return createService({ pool, mail, origin, syntheticOnly: true, enforceEmailAbuse: true,
-    consentVersion: ALLOWLIST_CONSENT_VERSION, encryptionKey: key('DETAILS_ENCRYPTION_KEY'),
+    consentVersion: ALLOWLIST_CONSENT_VERSION, confirmationLifetimeMs: 5 * 60 * 1000, encryptionKey: key('DETAILS_ENCRYPTION_KEY'),
     lookupKey: key('EMAIL_LOOKUP_HMAC_KEY') });
 }
 
