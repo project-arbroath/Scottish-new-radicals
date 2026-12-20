@@ -1,5 +1,5 @@
 'use strict';
-const { Pool } = require('pg');
+const pg = require('pg');
 const { createService } = require('../service.cjs');
 const { createMail } = require('../resend-mail.cjs');
 const { ALLOWLIST_CONSENT_VERSION } = require('../fixtures.cjs');
@@ -32,7 +32,7 @@ function createStagingRuntime(env, origin) {
     return Buffer.from(env[name], 'hex');
   }
   const mail = createMail(env);
-  const pool = new Pool({ ...database, max: 2 });
+  const pool = new pg.Pool({ ...database, max: 2 });
   pool.on('error', () => {});
   return createService({ pool, mail, origin, syntheticOnly: true, enforceEmailAbuse: true,
     consentVersion: ALLOWLIST_CONSENT_VERSION, encryptionKey: key('DETAILS_ENCRYPTION_KEY'),
