@@ -35,6 +35,7 @@ async function page({ db = new IDBFactory(), online = true, fragment = '', respo
       calls.push({ url, options, body });
       if (!navigator.onLine) throw new Error('Synthetic offline');
       const result = await respond?.(url, body);
+      if (result instanceof Response) return result;
       const [status, value] = result || [401, { error: 'Sign in to retrieve your card.' }];
       return new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } });
     }
@@ -50,6 +51,31 @@ async function page({ db = new IDBFactory(), online = true, fragment = '', respo
     submit: id => document.getElementById(id).dispatchEvent(new window.Event('submit', { cancelable: true }))
   };
 }
+test('expired preview sign-in gives a Netlify link without confusing an ordinary card session error', async () => {
+  const expired = await page({ respond: async () => new Response('<html>Sign in</html>', { status: 401, headers: { 'content-type': 'text/html' } }) });
+  try {
+    assert(expired.$('empty-message').textContent.includes('sign in to Netlify'));
+    assert.equal(expired.$('empty-preview-signin').hidden, false);
+    assert.equal(expired.$('settings-preview-signin').hidden, false);
+    assert.equal(expired.$('empty-preview-signin').querySelector('a').getAttribute('href'), '/');
+  } finally { expired.close(); }
+  const session = await page({ respond: async () => [401, { error: 'Sign in to retrieve your card.' }] });
+  try {
+    assert(session.$('empty-message').textContent.includes('Email recovery'));
+    assert.equal(session.$('empty-preview-signin').hidden, true);
+  } finally { session.close(); }
+});
+test('expired preview sign-in keeps an already saved card visible', async () => {
+  const { createCardStore } = await import('../pwa/store.mjs');
+  const db = new IDBFactory(), storage = createCardStore(db, origin); await storage.save(card);
+  const client = await page({ db, respond: async () => new Response('Sign in', { status: 401 }) });
+  try {
+    assert.equal(client.$('card').hidden, false);
+    assert(client.$('card-notice').textContent.includes('sign in to Netlify'));
+    assert.equal(client.$('card-preview-signin').hidden, false);
+    assert.deepEqual(await storage.load(), card);
+  } finally { client.close(); }
+});
 test('client displays and saves a personalised card, then restores it in an offline cold context', async () => {
   const first = await page({ respond: async route => route === '/api/card' ? [200, card] : null });
   try {

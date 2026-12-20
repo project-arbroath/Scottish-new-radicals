@@ -25,7 +25,7 @@ function showSettings(focus = true) {
   settingsOpen = true; $('card-view').hidden = true; $('settings-view').hidden = false;
   $('menu').setAttribute('aria-expanded', 'true');
   if (focus) $('settings-title').focus();
-  fetch('/fixture', { cache: 'no-store', credentials: 'omit' }).then(response => response.json()).then(fixture => { $('mock-inbox-controls').hidden = fixture.mailMode === 'resend-test'; }).catch(() => {});
+  fetch('/fixture', { cache: 'no-store', credentials: 'same-origin' }).then(response => response.json()).then(fixture => { $('mock-inbox-controls').hidden = fixture.mailMode === 'resend-test'; }).catch(() => {});
 }
 function showCard(focus = true) {
   settingsOpen = false; $('settings-view').hidden = true; $('card-view').hidden = false;
@@ -35,10 +35,11 @@ function showCard(focus = true) {
 function updateInstallationView() {
   $('installation-instructions').hidden = installed && saved;
 }
-function setStatus(message) {
+function setStatus(message, previewSignIn = false) {
   $('status').textContent = message;
   $('empty-message').textContent = message;
-  const warning = Boolean(card) && /offline|cannot be checked|unknown|unavailable/i.test(message);
+  for (const id of ['card-preview-signin', 'empty-preview-signin', 'settings-preview-signin']) $(id).hidden = !previewSignIn;
+  const warning = Boolean(card) && (previewSignIn || /offline|cannot be checked|unknown|unavailable/i.test(message));
   $('card-notice').textContent = warning ? message : '';
   $('card-notice').hidden = !warning;
 }
@@ -54,7 +55,15 @@ window.addEventListener('pagehide', () => clearTimeout(statusTimer));
 window.addEventListener('pageshow', event => { if (event.persisted) sync().catch(() => {}).finally(scheduleStatusCheck); });
 async function post(route, body = {}) {
   const response = await fetch(`/api/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', cache: 'no-store', referrerPolicy: 'no-referrer' });
-  const result = await response.json();
+  let result;
+  try { result = await response.json(); }
+  catch {
+    const error = new Error(response.status === 401
+      ? 'Your private preview sign-in may have expired. Open the preview and sign in to Netlify, then return to your card.'
+      : 'Service unavailable. Reconnect or retry.');
+    error.status = response.status; error.previewSignIn = response.status === 401;
+    throw error;
+  }
   if (!response.ok) { const error = new Error(result.error || 'Request unavailable.'); error.status = response.status; throw error; }
   return result;
 }
@@ -115,6 +124,7 @@ async function sync() {
     }
   } catch (error) {
     if (current !== revision) return;
+    if (error.previewSignIn) { setStatus(error.message, true); return; }
     if (card) {
       try {
         const result = await post('verify', { credential: new URL(card.verificationUrl).hash.slice(1) });
@@ -125,7 +135,7 @@ async function sync() {
           setStatus('Saved card is unavailable. It may have been replaced or withdrawn. Open card settings to continue.'); return;
         }
         setStatus('Saved card is currently valid. Recover below to renew private access to this device.');
-      } catch { if (current === revision) setStatus('Showing a saved card. The service cannot be reached; current validity is unknown.'); }
+      } catch (verificationError) { if (current === revision) verificationError.previewSignIn ? setStatus(verificationError.message, true) : setStatus('Showing a saved card. The service cannot be reached; current validity is unknown.'); }
     } else setStatus(error.status === 401 ? 'Open your card with the setup code from Safari below. Email recovery is available if you no longer have a signed-in browser.' : 'Service unavailable. Reconnect or retry.');
   }
 }
@@ -210,7 +220,7 @@ $('request-action').addEventListener('submit', async event => {
   event.preventDefault();
   const button = event.submitter || event.currentTarget.querySelector('button'); button.disabled = true;
   try { const result = await post('request-action', { email: $('email').value, purpose: $('purpose').value }); setStatus(result.message); }
-  catch (error) { setStatus(error.message); }
+  catch (error) { setStatus(error.message, error.previewSignIn); }
   finally { button.disabled = false; }
 });
 $('redeem-action').addEventListener('submit', async event => {
@@ -233,7 +243,7 @@ $('redeem-action').addEventListener('submit', async event => {
       $('saved').textContent = 'Card opened on this device. Save it again for offline display.';
       if (card) showCard(false);
     }
-  } catch (error) { setStatus(error.message); }
+  } catch (error) { setStatus(error.message, error.previewSignIn); }
   finally { button.disabled = false; }
 });
 $('mock-refresh').addEventListener('click', async () => {

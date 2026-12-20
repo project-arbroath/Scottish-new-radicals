@@ -16,7 +16,8 @@
 <div class="card-bottom"><p>Declaration number<strong id="card-reference"></strong></p><img id="qr" width="176" height="176" alt="QR code to check declaration validity"></div>
 </article>
 <p id="card-notice" class="card-notice" role="status" aria-live="polite" hidden></p>
-<section id="empty-card" hidden><h2>Your card</h2><p id="empty-message">Opening your card…</p><button type="button" id="open-settings">Open card settings</button></section>
+<p id="card-preview-signin" hidden><a href="/">Open preview and sign in to Netlify</a></p>
+<section id="empty-card" hidden><h2>Your card</h2><p id="empty-message">Opening your card…</p><p id="empty-preview-signin" hidden><a href="/">Open preview and sign in to Netlify</a></p><button type="button" id="open-settings">Open card settings</button></section>
 </section>
 <section id="settings-view" hidden aria-labelledby="settings-title">
 <button type="button" id="close-settings" class="back-button">← Back to card</button>
@@ -24,6 +25,7 @@
 <p class="eyebrow">SYNTHETIC PROTOTYPE</p>
 <p class="notice">Saving this card can reveal political beliefs to anyone with access to your device. Use invented details only in this test.</p>
 <p id="status" role="status" aria-live="polite">Loading your card…</p>
+<p id="settings-preview-signin" hidden><a href="/">Open preview and sign in to Netlify</a></p>
 <div class="buttons"><button type="button" id="refresh">Refresh status</button><button type="button" id="save" hidden disabled>Save card &amp; set up installation</button></div>
 <section aria-labelledby="device-title"><h2 id="device-title">On this device</h2><button type="button" id="forget" aria-describedby="remove-help">Remove card from this device</button><p id="remove-help">Removes the saved card and signs out this device. This does not withdraw a declaration: an active declaration remains valid, its QR is unchanged and its personal data stays on the register.</p></section>
 <p id="saved" role="status"></p>

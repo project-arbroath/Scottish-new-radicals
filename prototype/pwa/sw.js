@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'prototype-card-shell-v7';
+const CACHE = 'prototype-card-shell-v8';
 const SHELL = ['/pwa/', '/pwa/app.mjs', '/pwa/store.mjs', '/pwa/style.css', '/pwa/manifest.webmanifest', '/pwa/icon-192.png', '/pwa/icon-512.png', '/pwa/icon-180.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(url => new Request(url, { cache: 'reload', credentials: 'same-origin' })))).then(() => self.skipWaiting()));
