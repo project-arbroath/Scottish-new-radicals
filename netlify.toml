@@ -1,11 +1,12 @@
 # For the root of a dedicated Deploy Preview branch only.
 # Keep the production branch's existing netlify.toml unchanged.
 [build]
-  command = "npm --prefix prototype ci --omit=dev --ignore-scripts && npm --prefix prototype run build:staging"
-  publish = "prototype/staging-dist"
+  base = "prototype"
+  command = "npm ci --omit=dev --ignore-scripts && npm run build:staging"
+  publish = "staging-dist"
 
 [functions]
-  directory = "prototype/staging/functions"
+  directory = "staging/functions"
   node_bundler = "esbuild"
 
 [build.environment]
