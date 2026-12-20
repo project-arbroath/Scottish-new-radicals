@@ -65,10 +65,10 @@ async function workerHarness() {
   }
   return { lifecycle, request, network, stores, deleted, offline: () => { online = false; } };
 }
-test('worker preloads only static shell without credentials and serves a cold navigation offline', async () => {
+test('worker preloads only static shell through the preview gate and serves a cold navigation offline', async () => {
   const worker = await workerHarness(); await worker.lifecycle('install');
   assert.equal(worker.network.length, 8);
-  assert(worker.network.every(row => row.path.startsWith('/pwa/') && row.credentials === 'omit'));
+  assert(worker.network.every(row => row.path.startsWith('/pwa/') && row.credentials === 'same-origin'));
   assert(!worker.network.some(row => /api|inbox|verify/.test(row.path)));
   worker.offline();
   for (const route of ['/pwa/', '/pwa/action']) {

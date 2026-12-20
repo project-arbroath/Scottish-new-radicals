@@ -1,8 +1,8 @@
 'use strict';
-const CACHE = 'prototype-card-shell-v5';
+const CACHE = 'prototype-card-shell-v6';
 const SHELL = ['/pwa/', '/pwa/app.mjs', '/pwa/store.mjs', '/pwa/style.css', '/pwa/manifest.webmanifest', '/pwa/icon-192.png', '/pwa/icon-512.png', '/pwa/icon-180.png'];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(url => new Request(url, { cache: 'reload', credentials: 'omit' })))).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(url => new Request(url, { cache: 'reload', credentials: 'same-origin' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('prototype-card-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
@@ -17,8 +17,8 @@ self.addEventListener('fetch', event => {
   event.respondWith(caches.open(CACHE).then(async cache => {
     const saved = await cache.match(shellPath);
     if (saved) return saved;
-    // Only explicitly listed static resources are eligible, with no credentials.
-    const response = await fetch(new Request(shellPath, { credentials: 'omit', cache: 'no-store' }));
+    // Only the listed static shell is cached. Credentials allow the preview gate.
+    const response = await fetch(new Request(shellPath, { credentials: 'same-origin', cache: 'no-store' }));
     if (response.ok) await cache.put(shellPath, response.clone());
     return response;
   }));
