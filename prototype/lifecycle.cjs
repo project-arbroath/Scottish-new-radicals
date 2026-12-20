@@ -24,8 +24,8 @@ function createLifecycle({ pool, transaction, encode, decode, stamp, lock, mail,
     const existing = await client.query('SELECT 1 FROM declaration_private.card_material WHERE declaration_id=$1', [id]);
     if (existing.rowCount && !replace) return;
     const verificationToken = c.token();
-    await client.query('UPDATE declaration_private.card_credentials SET revoked_at=$2 WHERE declaration_id=$1 AND revoked_at IS NULL', [id, stamp()]);
-    await client.query('INSERT INTO declaration_private.card_credentials VALUES ($1,$2,$3,NULL)', [c.digest(verificationToken), id, stamp()]);
+    await client.query("UPDATE declaration_private.card_credentials SET revoked_at=$2, revocation_reason='replacement' WHERE declaration_id=$1 AND revoked_at IS NULL", [id, stamp()]);
+    await client.query('INSERT INTO declaration_private.card_credentials (credential_digest, declaration_id, created_at, revoked_at) VALUES ($1,$2,$3,NULL)', [c.digest(verificationToken), id, stamp()]);
     await client.query(`INSERT INTO declaration_private.card_material VALUES ($1,$2)
       ON CONFLICT (declaration_id) DO UPDATE SET encrypted_material=EXCLUDED.encrypted_material`, [id, encode({ verificationToken }, `card:${id}`)]);
   }
@@ -98,8 +98,12 @@ function createLifecycle({ pool, transaction, encode, decode, stamp, lock, mail,
   }
   async function verify(credential) {
     if (!isToken(credential)) return { ...UNAVAILABLE };
-    const { rows: [record] } = await pool.query('SELECT public_reference FROM declaration_private.valid_credentials WHERE credential_digest=$1', [c.digest(credential)]);
-    return record ? { status: 'valid', publicReference: record.public_reference } : { ...UNAVAILABLE };
+    const { rows: [record] } = await pool.query(`SELECT d.status, d.public_reference, c.revoked_at, c.revocation_reason
+      FROM declaration_private.card_credentials c JOIN declaration_private.declarations d ON d.id=c.declaration_id
+      WHERE c.credential_digest=$1`, [c.digest(credential)]);
+    if (record?.status === 'active' && !record.revoked_at) return { status: 'valid', publicReference: record.public_reference };
+    if (record?.status === 'withdrawn' && record.revoked_at && record.revocation_reason === 'withdrawal') return { status: 'withdrawn' };
+    return { ...UNAVAILABLE };
   }
   const dispatchAction = id => delivery.dispatch('lifecycle', id);
   async function requestForLookup(lookup, email, purpose) {
@@ -146,7 +150,7 @@ function createLifecycle({ pool, transaction, encode, decode, stamp, lock, mail,
       }
       if (purpose === 'withdrawal') {
         await client.query("UPDATE declaration_private.declarations SET status='withdrawn' WHERE id=$1", [declaration.id]);
-        await client.query('UPDATE declaration_private.card_credentials SET revoked_at=$2 WHERE declaration_id=$1 AND revoked_at IS NULL', [declaration.id, stamp()]);
+        await client.query("UPDATE declaration_private.card_credentials SET revoked_at=$2, revocation_reason='withdrawal' WHERE declaration_id=$1 AND revoked_at IS NULL", [declaration.id, stamp()]);
         await client.query('DELETE FROM declaration_private.card_material WHERE declaration_id=$1', [declaration.id]);
         await client.query('DELETE FROM declaration_private.confidential_details WHERE declaration_id=$1', [declaration.id]);
         await client.query('DELETE FROM declaration_private.pending_requests WHERE declaration_id=$1', [declaration.id]);

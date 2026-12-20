@@ -1,21 +1,31 @@
 'use strict';
-// Verification credentials stay in memory; never in history, local storage or SW.
+// The QR credential stays in memory, never in history, storage or the service worker.
 let credential = '', revision = 0, controller, timer;
+const title = document.getElementById('result-title');
 const result = document.getElementById('result');
-const checked = document.getElementById('checked');
+const reference = document.getElementById('reference');
+function display(state, number) {
+  const messages = {
+    checking: ['Checking declaration', 'Checking…'],
+    valid: ['Active declaration', 'This Scottish new radicals declaration is valid.'],
+    withdrawn: ['Declaration withdrawn', 'This declaration is no longer valid.'],
+    unavailable: ['Verification unavailable', 'This declaration could not be verified.'],
+  };
+  [title.textContent, result.textContent] = messages[state];
+  reference.hidden = state !== 'valid';
+  reference.textContent = state === 'valid' ? `Declaration number: ${number.match(/.{4}/g).join(' ')}` : '';
+}
 function readFragment() {
   credential = location.hash.slice(1);
   if (location.hash) history.replaceState(null, '', location.pathname);
 }
-function invalidate(message = 'Current validity has not been checked. Reconnect and check again.') {
-  revision++; controller?.abort(); clearTimeout(timer);
-  result.textContent = message; checked.textContent = '';
+function invalidate(state = 'unavailable') {
+  revision++; controller?.abort(); clearTimeout(timer); display(state);
 }
 async function check() {
-  invalidate('Checking current validity…');
+  invalidate('checking');
   const current = revision;
-  if (!/^[A-Za-z0-9_-]{43}$/.test(credential)) { result.textContent = 'Verification unavailable. Scan the QR again.'; return; }
-  if (navigator.onLine === false || document.hidden) { result.textContent = 'Current validity cannot be checked. Reconnect and check again.'; return; }
+  if (!/^[A-Za-z0-9_-]{43}$/.test(credential) || navigator.onLine === false || document.hidden) { display('unavailable'); return; }
   const requestController = new AbortController(); controller = requestController;
   const timeout = setTimeout(() => requestController.abort(), 10000);
   try {
@@ -23,12 +33,11 @@ async function check() {
     if (!response.ok) throw new Error('Unavailable');
     const data = await response.json();
     if (current !== revision) return;
-    if (data.status === 'valid' && typeof data.publicReference === 'string' && /^\d{12}$/.test(data.publicReference)) result.textContent = `Active declaration ${data.publicReference.match(/.{4}/g).join(' ')}.`;
-    else if (data.status === 'unavailable') result.textContent = 'Verification unavailable. This QR does not currently verify an active declaration.';
-    else throw new Error('Invalid result');
-    checked.textContent = `Checked online at ${new Date().toLocaleTimeString()}.`;
+    if (data.status === 'valid' && typeof data.publicReference === 'string' && /^\d{12}$/.test(data.publicReference)) display('valid', data.publicReference);
+    else if (data.status === 'withdrawn') display('withdrawn');
+    else display('unavailable');
   } catch {
-    if (current === revision) { result.textContent = 'Current validity cannot be checked. Reconnect and check again.'; checked.textContent = ''; }
+    if (current === revision) display('unavailable');
   } finally {
     clearTimeout(timeout);
     if (current === revision && !document.hidden) timer = setTimeout(check, 30000);
@@ -40,7 +49,7 @@ window.addEventListener('pageshow', event => { if (event.persisted) check(); });
 window.addEventListener('pagehide', () => invalidate());
 window.addEventListener('focus', check);
 window.addEventListener('online', check);
-window.addEventListener('offline', () => invalidate('Current validity cannot be checked while offline.'));
+window.addEventListener('offline', () => invalidate());
 window.addEventListener('hashchange', () => { readFragment(); check(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) invalidate(); else check(); });
+ document.addEventListener('visibilitychange', () => { if (document.hidden) invalidate(); else check(); });
 check();

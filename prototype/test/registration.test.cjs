@@ -31,7 +31,7 @@ function makeService(extra = {}) {
 }
 before(async () => {
   await query('DROP SCHEMA IF EXISTS declaration_private CASCADE');
-  for (const file of ['001_register.up.sql', '002_mock_delivery.up.sql', '003_card_lifecycle.up.sql', '004_installation.up.sql', '005_email_delivery.up.sql', '006_email_abuse.up.sql']) await query(await readFile(path.join(__dirname, '../migrations', file), 'utf8'));
+  for (const file of ['001_register.up.sql', '002_mock_delivery.up.sql', '003_card_lifecycle.up.sql', '004_installation.up.sql', '005_email_delivery.up.sql', '006_email_abuse.up.sql', '007_card_revocation_reason.up.sql']) await query(await readFile(path.join(__dirname, '../migrations', file), 'utf8'));
   await seedFixtures(pool);
 });
 beforeEach(async () => {
@@ -241,7 +241,7 @@ test('HTTP end-to-end through actual socket, mock inbox and confirmation adapter
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
 test('migrations and SQL invariants survive full rollback and reapplication', async () => {
-  for (const file of ['006_email_abuse.down.sql', '005_email_delivery.down.sql', '004_installation.down.sql', '003_card_lifecycle.down.sql', '002_mock_delivery.down.sql', '001_register.down.sql', '001_register.up.sql', '002_mock_delivery.up.sql', '003_card_lifecycle.up.sql', '004_installation.up.sql', '005_email_delivery.up.sql', '006_email_abuse.up.sql']) await query(await readFile(path.join(__dirname, '../migrations', file), 'utf8'));
+  for (const file of ['007_card_revocation_reason.down.sql', '006_email_abuse.down.sql', '005_email_delivery.down.sql', '004_installation.down.sql', '003_card_lifecycle.down.sql', '002_mock_delivery.down.sql', '001_register.down.sql', '001_register.up.sql', '002_mock_delivery.up.sql', '003_card_lifecycle.up.sql', '004_installation.up.sql', '005_email_delivery.up.sql', '006_email_abuse.up.sql', '007_card_revocation_reason.up.sql']) await query(await readFile(path.join(__dirname, '../migrations', file), 'utf8'));
   await query(await readFile(path.join(__dirname, 'schema.sql'), 'utf8').then(sql => sql.replace(/^\\set.*\n/m, '')));
   await seedFixtures(pool);
   await service.register(input()); await service.confirm(tokenFrom(messages()[0]));

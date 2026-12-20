@@ -26,7 +26,7 @@ async function verifier({ respond = async () => valid, token = 'A'.repeat(43) } 
   };
   vm.runInNewContext(source, { document, window, navigator, location, history, fetch, AbortController,
     setTimeout: (fn, delay) => { const id = ++nextId; timers.set(id, { fn, delay }); return id; }, clearTimeout: id => timers.delete(id) });
-  return { window, document, navigator, location, calls, timers, result: () => document.getElementById('result').textContent,
+  return { window, document, navigator, location, calls, timers, result: () => document.getElementById('result-title').textContent,
     hidden: value => { hidden = value; document.dispatchEvent(new window.Event('visibilitychange')); },
     event: (name, extra = {}) => { const event = new window.Event(name); Object.assign(event, extra); window.dispatchEvent(event); }
   };
@@ -35,10 +35,14 @@ test('restored verifier discards Active text and obtains unavailable after withd
   let active = true;
   const page = await verifier({ respond: async () => active ? valid : unavailable });
   await settle(() => page.result().startsWith('Active declaration'));
+  assert.equal(page.document.getElementById('result').textContent, 'This Scottish new radicals declaration is valid.');
+  assert.equal(page.document.getElementById('reference').textContent, 'Declaration number: 0000 0000 0123');
   assert.equal(page.location.hash, '');
   page.event('pagehide'); assert(!page.result().includes('Active declaration'));
   active = false; page.event('pageshow', { persisted: true });
-  await settle(() => page.result().startsWith('Verification unavailable.'));
+  await settle(() => page.result().startsWith('Verification unavailable'));
+  assert.equal(page.document.getElementById('result').textContent, 'This declaration could not be verified.');
+  assert.equal(page.document.getElementById('reference').hidden, true);
   assert.equal(page.calls.length, 2);
   assert(page.calls.every(call => call.options.cache === 'no-store' && call.options.credentials === 'same-origin' && call.options.method === 'POST'));
 });
@@ -49,10 +53,10 @@ test('hidden/offline verifier never presents old Active status; reconnect and fo
   page.hidden(true); assert(!page.result().includes('Active declaration'));
   page.hidden(false); await settle(() => page.result().startsWith('Active declaration'));
   reachable = false; page.navigator.onLine = false; page.event('offline');
-  assert(page.result().includes('offline')); assert(!page.result().includes('Active declaration'));
+  assert.equal(page.result(), 'Verification unavailable'); assert(!page.result().includes('Active declaration'));
   page.navigator.onLine = true; page.event('online');
-  await settle(() => page.result().includes('cannot be checked'));
-  assert.equal(page.document.getElementById('checked').textContent, '');
+  await settle(() => page.result() === 'Verification unavailable');
+  assert.equal(page.document.getElementById('reference').textContent, '');
 });
 test('fresh QR hash, focus, periodic and manual checks all revalidate the current credential', async () => {
   const page = await verifier(); await settle(() => page.result().startsWith('Active declaration'));
@@ -68,7 +72,14 @@ test('fresh QR hash, focus, periodic and manual checks all revalidate the curren
 test('a delayed pre-withdrawal result cannot overwrite a newer unavailable result', async () => {
   let finish;
   const page = await verifier({ respond: (_, n) => n === 1 ? new Promise(resolve => { finish = resolve; }) : unavailable });
-  page.event('focus'); await settle(() => page.result().startsWith('Verification unavailable.'));
+  page.event('focus'); await settle(() => page.result().startsWith('Verification unavailable'));
   finish(valid); await new Promise(resolve => setImmediate(resolve));
-  assert(page.result().startsWith('Verification unavailable.'));
+  assert(page.result().startsWith('Verification unavailable'));
+});
+
+test('confirmed withdrawal has distinct wording and no declaration number', async () => {
+  const page = await verifier({ respond: async () => ({ status: 'withdrawn' }) });
+  await settle(() => page.result() === 'Declaration withdrawn');
+  assert.equal(page.document.getElementById('result').textContent, 'This declaration is no longer valid.');
+  assert.equal(page.document.getElementById('reference').hidden, true);
 });

@@ -49,7 +49,7 @@ module.exports = function registerResendIntegrationTests(h) {
     await p.service.requestAction({ email: h.input().email, purpose: 'withdrawal' });
     await p.service.redeemAction({ token: latestUrl(p.state).hash.slice(1).split('.')[1], purpose: 'withdrawal', confirm: true });
     assert.equal(await h.total(), 0);
-    assert.deepEqual(await p.service.verify(new URL(card.verificationUrl).hash.slice(1)), { status: 'unavailable' });
+    assert.deepEqual(await p.service.verify(new URL(card.verificationUrl).hash.slice(1)), { status: 'withdrawn' });
     assert.equal((await h.query('SELECT count(*) FROM declaration_private.confidential_details')).rows[0].count, '0');
     assert.equal(p.state.accepted.size, 3);
     for (const { payload } of p.state.accepted.values()) {

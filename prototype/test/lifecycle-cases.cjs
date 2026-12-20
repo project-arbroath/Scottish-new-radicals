@@ -168,6 +168,10 @@ module.exports = function registerLifecycleTests(h) {
     await assert.rejects(h.service().redeemAction({ token, purpose: 'replacement', confirm: true }), TokenError);
     assert.equal(await total(), 1);
     assert.equal((await query('SELECT count(*) FROM declaration_private.reference_reservations')).rows[0].count, '1');
+    const withdrawal = await action('withdrawal');
+    await h.service().redeemAction({ token: withdrawal, purpose: 'withdrawal', confirm: true });
+    assert.deepEqual(await h.service().verify(credential(first.card)), { status: 'unavailable' });
+    assert.deepEqual(await h.service().verify(credential(newCard)), { status: 'withdrawn' });
   });
   test('withdrawal atomically invalidates QR/sessions/actions, removes live PII and reduces total once', async () => {
     const first = await signup();
@@ -175,7 +179,9 @@ module.exports = function registerLifecycleTests(h) {
     const result = await h.service().redeemAction({ token, purpose: 'withdrawal', confirm: true });
     assert.deepEqual(result, { status: 'withdrawn' });
     assert.equal(await total(), 0);
-    assert.deepEqual(await h.service().verify(credential(first.card)), { status: 'unavailable' });
+    assert.deepEqual(await h.service().verify(credential(first.card)), { status: 'withdrawn' });
+    await query('UPDATE declaration_private.card_credentials SET revocation_reason=NULL');
+    assert.deepEqual(await h.service().verify(credential(first.card)), { status: 'unavailable' }); // legacy reason is ambiguous
     await assert.rejects(h.service().readCard(first.sessionToken), SessionError);
     await assert.rejects(h.service().confirm(first.confirmationToken), TokenError);
     await assert.rejects(h.service().redeemAction({ token: recoveryToken, purpose: 'recovery', confirm: true }), TokenError);
@@ -195,7 +201,7 @@ module.exports = function registerLifecycleTests(h) {
     ]);
     assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
     const { rows: [declaration] } = await query('SELECT status FROM declaration_private.declarations');
-    assert.deepEqual(await h.service().verify(credential(first.card)), { status: 'unavailable' });
+    assert.deepEqual(await h.service().verify(credential(first.card)), { status: declaration.status === 'withdrawn' ? 'withdrawn' : 'unavailable' });
     assert.equal(await total(), declaration.status === 'active' ? 1 : 0);
     if (declaration.status === 'active') {
       // Replacement won and invalidated pre-existing actions; reverify withdrawal.
@@ -289,7 +295,7 @@ module.exports = function registerLifecycleTests(h) {
       const withdrawn = await post('redeem-action', { token: withdrawal, purpose: 'withdrawal', confirm: true }, cookie2);
       assert.match(withdrawn.headers.get('set-cookie'), /Max-Age=0/);
       assert.equal((await post('card', {}, cookie)).status, 401);
-      assert.deepEqual(await (await post('verify', { credential: credential(card) })).json(), { status: 'unavailable' });
+      assert.deepEqual(await (await post('verify', { credential: credential(card) })).json(), { status: 'withdrawn' });
     } finally { await new Promise(resolve => server.close(resolve)); }
   });
 };

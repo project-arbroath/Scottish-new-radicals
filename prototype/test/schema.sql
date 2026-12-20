@@ -7,7 +7,7 @@ INSERT INTO declaration_private.declarations VALUES
  ('00000000-0000-4000-8000-000000000001', '000000000001', now(), 'email', 'active', 'synthetic-only', 'synthetic-only', 'explicit_checkbox_and_confirmation', now());
 INSERT INTO declaration_private.confidential_details VALUES
  ('00000000-0000-4000-8000-000000000001', decode(repeat('cc',32),'hex'), '{"fixture":"synthetic"}');
-INSERT INTO declaration_private.card_credentials VALUES
+INSERT INTO declaration_private.card_credentials (credential_digest, declaration_id, created_at, revoked_at) VALUES
  (decode(repeat('dd',32),'hex'), '00000000-0000-4000-8000-000000000001', now(), NULL);
 DO $$
 BEGIN
@@ -31,7 +31,7 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
   BEGIN
-    INSERT INTO declaration_private.card_credentials VALUES
+    INSERT INTO declaration_private.card_credentials (credential_digest, declaration_id, created_at, revoked_at) VALUES
      (decode(repeat('ee',32),'hex'), '00000000-0000-4000-8000-000000000001', now(), NULL);
     RAISE EXCEPTION 'Two current card credentials accepted';
   EXCEPTION WHEN unique_violation THEN NULL;
