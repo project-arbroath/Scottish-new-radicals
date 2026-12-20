@@ -5,6 +5,8 @@
 [functions]
   directory = "staging/functions"
   node_bundler = "esbuild"
+  external_node_modules = ["pg", "qrcode"]
+  included_files = ["node_modules/**"]
 
 [build.environment]
   NODE_VERSION = "24"
