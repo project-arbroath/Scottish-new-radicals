@@ -1,6 +1,36 @@
+# For the root of a dedicated Deploy Preview branch only.
+# Keep the production branch's existing netlify.toml unchanged.
 [build]
-  command = "npx @11ty/eleventy"
-  publish = "_site"
+  command = "npm --prefix prototype ci --omit=dev --ignore-scripts && npm --prefix prototype run build:staging"
+  publish = "prototype/staging-dist"
+
+[functions]
+  directory = "prototype/staging/functions"
+  node_bundler = "esbuild"
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "24"
+
+[[redirects]]
+  from = "/confirm"
+  to = "/confirm.html"
+  status = 200
+
+[[redirects]]
+  from = "/verify"
+  to = "/verify.html"
+  status = 200
+
+[[redirects]]
+  from = "/pwa/action"
+  to = "/pwa/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Robots-Tag = "noindex, nofollow"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"

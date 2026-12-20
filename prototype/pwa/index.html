@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#173e38"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My card"><title>My card — synthetic test</title><link rel="manifest" href="/pwa/manifest.webmanifest"><link rel="apple-touch-icon" href="/pwa/icon-180.png"><link rel="stylesheet" href="/pwa/style.css"><script type="module" src="/pwa/app.mjs"></script></head>
+<body><main class="app-main">
+<header class="app-toolbar"><button type="button" id="menu" class="menu-button" aria-controls="settings-view" aria-expanded="false" aria-label="Open card menu"><span aria-hidden="true">☰</span> Menu</button></header>
+<section id="card-view" aria-label="My declaration card">
+<h1 class="sr-only">My declaration card</h1>
+<article id="card" class="card" hidden aria-label="Personal declaration card">
+<p class="card-brand">scottish new radicals <span>TEST CARD</span></p>
+<h2 id="card-statement">I am a Scottish new radical.</h2><p id="card-name" class="card-name"></p>
+<div class="card-bottom"><p>Declaration number<strong id="card-reference"></strong></p><img id="qr" width="176" height="176" alt="QR code to check declaration validity"></div>
+</article>
+<p id="card-notice" class="card-notice" role="status" aria-live="polite" hidden></p>
+<section id="empty-card" hidden><h2>Your card</h2><p id="empty-message">Opening your card…</p><button type="button" id="open-settings">Open card settings</button></section>
+</section>
+<section id="settings-view" hidden aria-labelledby="settings-title">
+<button type="button" id="close-settings" class="back-button">← Back to card</button>
+<h1 id="settings-title" tabindex="-1">Card settings</h1>
+<p class="eyebrow">SYNTHETIC PROTOTYPE</p>
+<p class="notice">Saving this card can reveal political beliefs to anyone with access to your device. Use invented details only in this test.</p>
+<p id="status" role="status" aria-live="polite">Loading your card…</p>
+<div class="buttons"><button type="button" id="refresh">Refresh status</button><button type="button" id="save" hidden disabled>Save card &amp; set up installation</button></div>
+<section aria-labelledby="device-title"><h2 id="device-title">On this device</h2><button type="button" id="forget" aria-describedby="remove-help">Remove card from this device</button><p id="remove-help">Removes the saved card and signs out this device. This does not withdraw a declaration: an active declaration remains valid, its QR is unchanged and its personal data stays on the register.</p></section>
+<p id="saved" role="status"></p>
+<p>A valid QR proves an active record exists. It does not identify the bearer. Cards and QR codes can be copied.</p>
+<details id="installation-instructions"><summary>Installation and offline setup</summary>
+<p>1. Tap <strong>Save card &amp; set up installation</strong> above. This also permits your installed app to save the card offline.</p>
+<p><strong>Android / Chrome:</strong> open the menu and choose Install app or Add to Home screen.</p>
+<p><strong>iPhone / Safari:</strong> open Share, choose Add to Home Screen, enable Open as Web App if offered, then Add.</p>
+<p>2. Launch My card from its new icon while online. When your browser carries over the login, your card opens and saves automatically. Wait for <strong>Saved on this device</strong> before going offline. HTTPS or localhost is required.</p><p id="worker-status"></p>
+<details id="setup-transfer" hidden><summary>Card missing in the installed app?</summary><p>Copy this private setup code from Safari and paste it into My card. No recovery email is needed. It expires in 15 minutes, works once and must not be shared.</p><label for="setup-code">Private setup code</label><input id="setup-code" readonly autocomplete="off" spellcheck="false"><button type="button" id="copy-setup">Copy setup code</button></details>
+<form id="open-installation"><label for="installation-code">Already installed, but your card is missing?</label><p>Paste the setup code from your signed-in Safari page. This opens the same card and saves it for offline display on this device.</p><input id="installation-code" autocomplete="off" spellcheck="false" required placeholder="install.…"><button>Open and save my card</button></form><p id="setup-status" role="status" aria-live="polite"></p>
+<button type="button" id="install" hidden>Install My card</button></details>
+<section aria-labelledby="access-title"><h2 id="access-title">Recover, replace or withdraw</h2>
+<p>Recovery opens the same card. Replacement is for a lost card: it invalidates the old QR and device sessions and keeps your declaration number. Withdrawal invalidates the card and removes your live identifying details.</p>
+<button type="button" id="withdraw-start" aria-describedby="withdraw-help">Withdraw my declaration</button><p id="withdraw-help">Invalidates your declaration and all its cards and erases live personal data. This requires a verification email and explicit confirmation below. Offline copies on other devices may remain.</p>
+<form id="request-action"><label for="email">Test email</label><input type="email" id="email" required autocomplete="off" maxlength="254"><label for="purpose">Action</label><select id="purpose"><option value="recovery">Recover my card</option><option value="replacement">Replace a lost card</option><option value="withdrawal">Withdraw my declaration</option></select><button>Send verification email</button></form>
+<form id="redeem-action"><label for="code">Verification code</label><p>Copy the code from your verification email into this app, or open its link. Codes expire after 15 minutes.</p><input id="code" required autocomplete="off" spellcheck="false" aria-describedby="action-description"><p id="action-description">Choose the matching action above before confirming.</p><label class="check"><input type="checkbox" id="action-consent" required><span id="action-confirm-text">I explicitly confirm the selected action.</span></label><button id="redeem">Confirm selected action</button></form>
+<details id="mock-inbox-controls"><summary>Local synthetic mock inbox</summary><p>Development only. This inbox shows synthetic messages for this test process.</p><button type="button" id="mock-refresh">Refresh mock inbox</button><ul id="inbox"></ul></details>
+</section>
+<p><a href="/">Synthetic registration</a></p>
+</section>
+<footer class="app-footer"><a href="https://scottish-new-radicals.netlify.app/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Scottish new radicals ↗</a></footer>
+</main></body></html>
