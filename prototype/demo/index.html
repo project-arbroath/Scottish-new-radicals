@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic registration test</title><link rel="stylesheet" href="/demo.css"><script src="/app.js" defer></script></head>
+<body><main>
+<p class="notice">LOCAL PROTOTYPE · SYNTHETIC DATA ONLY</p>
+<h1>Test a declaration</h1><p><a href="/pwa/">Open My card / recover an existing card</a></p>
+<p id="test-identity">Use an invented name and an <code>@example.test</code> address. This page uses synthetic declaration and consent text.</p><p id="mail-notice">Mock mode: no real email is sent.</p>
+<blockquote id="declaration">Loading synthetic declaration…</blockquote>
+<form id="registration">
+<label for="name">Invented name</label><input id="name" name="name" required maxlength="120" autocomplete="off" value="Synthetic Example">
+<label for="email">Test email</label><input id="email" name="email" type="email" required maxlength="254" autocomplete="off" value="person@example.test">
+<label class="consent"><input id="consent" type="checkbox" required><span id="consent-text">Loading synthetic consent…</span></label>
+<button type="submit" disabled id="submit">Send mock confirmation</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="mock-inbox"><h2>Mock inbox</h2><p>Messages appear only in this local test process. Refresh after registering. Open the link, then choose Confirm to activate the record.</p>
+<button type="button" id="refresh">Refresh mock inbox</button><ul id="inbox"></ul>
+</section>
+</main></body></html>
