@@ -14,6 +14,13 @@ function blockedMessage() {
   return disposition === 'withdrawn' ? WITHDRAWN : disposition === 'removed' ? REMOVED : 'No card is saved on this device. Local removal does not withdraw a declaration. Any separately completed withdrawal remains in effect.';
 }
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('prototype-card-updates') : null;
+function showWithdrawn(focus = true) {
+  settingsOpen = false;
+  $('toolbar').hidden = true; $('footer').hidden = true;
+  $('card-view').hidden = true; $('settings-view').hidden = true;
+  $('withdrawn-view').hidden = false;
+  if (focus) $('withdrawn-title').focus();
+}
 function showSettings(focus = true) {
   settingsOpen = true; $('card-view').hidden = true; $('settings-view').hidden = false;
   $('menu').setAttribute('aria-expanded', 'true');
@@ -80,6 +87,7 @@ channel?.addEventListener('message', event => {
     store.isBlocked().then(value => { blocked = value; });
     disposition = ['removed', 'withdrawn'].includes(event.data.disposition) ? event.data.disposition : null;
     setStatus(disposition ? blockedMessage() : 'Card changed or removed in another window. Recover or refresh while online.');
+    if (disposition === 'withdrawn') showWithdrawn();
   }
 });
 async function sync() {
@@ -218,6 +226,7 @@ $('redeem-action').addEventListener('submit', async event => {
       try { await clearDevice(true, 'withdrawn'); }
       catch { $('saved').textContent = 'Withdrawal completed, but device storage could not be cleared. Remove this site’s data in your browser settings.'; }
       setStatus(WITHDRAWN);
+      showWithdrawn();
     } else {
       // A newly verified action can retrieve its card independently of other browsers.
       await clearDevice(false); await sync();
@@ -251,6 +260,7 @@ if ('serviceWorker' in navigator && isSecureContext) {
 try {
   blocked = await store.isBlocked();
   disposition = await store.getDisposition();
+  if (disposition === 'withdrawn' && blocked) showWithdrawn(false);
   const value = await store.load();
   if (value && !blocked) { saved = true; render(value); $('saved').textContent = 'A personal card is saved on this device.'; }
 } catch { $('saved').textContent = 'Device storage is unavailable. Offline display cannot be guaranteed.'; }

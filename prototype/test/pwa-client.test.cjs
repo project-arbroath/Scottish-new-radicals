@@ -114,7 +114,7 @@ test('offline removal blocks automatic private card retrieval after next online 
     assert(next.calls.some(call => call.url === '/api/logout'));
   } finally { next.close(); }
 });
-test('client withdrawal clears saved card and explains limits of erasing other offline copies', async () => {
+test('client withdrawal clears the card and shows only the withdrawal confirmation, including on reload', async () => {
   const { createCardStore } = await import('../pwa/store.mjs');
   const db = new IDBFactory(), storage = createCardStore(db, origin); await storage.save(card);
   const client = await page({ db, fragment: `withdrawal.${'W'.repeat(43)}`, respond: async route => route === '/api/redeem-action' ? [200, { status: 'withdrawn' }] : route === '/api/card' ? [200, card] : [200, {}] });
@@ -123,12 +123,18 @@ test('client withdrawal clears saved card and explains limits of erasing other o
     client.$('action-consent').checked = true; client.submit('redeem-action');
     await waitFor(() => client.$('status').textContent.includes('Declaration withdrawn'));
     assert.equal(client.$('card').hidden, true); assert.equal(await storage.load(), null);
-    assert(client.$('status').textContent.includes('offline devices may remain'));
+    assert.equal(client.$('withdrawn-view').hidden, false);
+    assert.equal(client.$('withdrawn-title').textContent, 'Declaration withdrawn');
+    assert(client.$('withdrawn-view').textContent.includes('Your declaration has been withdrawn.'));
+    assert(client.$('withdrawn-view').textContent.includes('You are no longer recorded as a Scottish new radical.'));
+    for (const id of ['toolbar', 'footer', 'settings-view', 'card-view']) assert.equal(client.$(id).hidden, true);
   } finally { client.close(); }
   assert.equal(await storage.getDisposition(), 'withdrawn');
   const reopened = await page({ db, online: false });
   try {
     assert(reopened.$('status').textContent.startsWith('Declaration withdrawn.'));
+    assert.equal(reopened.$('withdrawn-view').hidden, false);
+    for (const id of ['toolbar', 'footer', 'settings-view', 'card-view']) assert.equal(reopened.$(id).hidden, true);
     reopened.document.dispatchEvent(new reopened.window.Event('visibilitychange'));
     await waitFor(() => reopened.$('status').textContent.startsWith('Declaration withdrawn.'));
     assert(!reopened.$('status').textContent.includes('Recover below'));

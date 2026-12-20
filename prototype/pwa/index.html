@@ -1,7 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#173e38"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My card"><title>My card — synthetic test</title><link rel="manifest" href="/pwa/manifest.webmanifest"><link rel="apple-touch-icon" href="/pwa/icon-180.png"><link rel="stylesheet" href="/pwa/style.css"><script type="module" src="/pwa/app.mjs"></script></head>
 <body><main class="app-main">
-<header class="app-toolbar"><button type="button" id="menu" class="menu-button" aria-controls="settings-view" aria-expanded="false" aria-label="Open card menu"><span aria-hidden="true">☰</span> Menu</button></header>
+<header id="toolbar" class="app-toolbar"><button type="button" id="menu" class="menu-button" aria-controls="settings-view" aria-expanded="false" aria-label="Open card menu"><span aria-hidden="true">☰</span> Menu</button></header>
+<section id="withdrawn-view" hidden aria-labelledby="withdrawn-title">
+<h1 id="withdrawn-title" tabindex="-1">Declaration withdrawn</h1>
+<p><strong>Your declaration has been withdrawn.</strong></p>
+<p>Your Scottish new radicals declaration is no longer active, and your digital card is no longer valid.</p>
+<p>You are no longer recorded as a Scottish new radical.</p>
+</section>
 <section id="card-view" aria-label="My declaration card">
 <h1 class="sr-only">My declaration card</h1>
 <article id="card" class="card" hidden aria-label="Personal declaration card">
@@ -39,5 +45,5 @@
 </section>
 <p><a href="/">Synthetic registration</a></p>
 </section>
-<footer class="app-footer"><a href="https://scottish-new-radicals.netlify.app/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Scottish new radicals ↗</a></footer>
+<footer id="footer" class="app-footer"><a href="https://scottish-new-radicals.netlify.app/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Scottish new radicals ↗</a></footer>
 </main></body></html>
