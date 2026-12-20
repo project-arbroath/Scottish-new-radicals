@@ -10,7 +10,7 @@ const headers = Object.freeze({
 });
 // Netlify's supported Lambda-compatible CJS interface. Dependency injection makes
 // the exact event/response adapter testable without connecting a deployed site.
-function createHandler({ service, origin, enabled = false }) {
+function createHandler({ service, origin, enabled = false, onUnexpectedError = () => {} }) {
   const secure = new URL(origin).protocol === 'https:';
   const cookie = (token, maxAge = 7 * 86400) => `${COOKIE}=${token}; Path=/api/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
   return async event => {
@@ -54,7 +54,9 @@ function createHandler({ service, origin, enabled = false }) {
       if (error instanceof TokenError) return reply(410, { error: 'Link unavailable or expired.' });
       if (error instanceof SessionError) return reply(401, { error: 'Sign in to retrieve your card.' });
       if (error instanceof DeliveryError) return reply(503, { error: error.message }, { 'Retry-After': '60' });
-      // No raw errors, SQL, inputs or tokens returned or logged.
+      // The optional diagnostic receives only an explicitly allowlisted error code.
+      const safeCodes = new Set(['42P01', '42703', '42501', '23502', '23503', '23505', '23514', '28P01', '08006', '57P01', '53300', 'ECONNRESET', 'ETIMEDOUT']);
+      onUnexpectedError(safeCodes.has(error?.code) ? error.code : 'other');
       return reply(503, { error: 'Service unavailable; retry later.' }, { 'Retry-After': '60' });
     }
   };

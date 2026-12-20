@@ -26,10 +26,12 @@ export default async function api(request, context) {
     const origin = runtime.stagingOrigin(process.env, context);
     const url = new URL(request.url);
     if (url.origin !== origin) throw new Error('Staging origin mismatch');
-    handler ??= http.createHandler({ service: runtime.createStagingRuntime(process.env, origin), origin, enabled: true });
+    handler ??= http.createHandler({ service: runtime.createStagingRuntime(process.env, origin), origin, enabled: true,
+      onUnexpectedError: code => console.error('Staging API error category:', code) });
     const event = { path: url.pathname, httpMethod: request.method, clientIP: context.ip,
       headers: Object.fromEntries(request.headers), body: await readBody(request) };
     const result = await handler(event);
+    if (result.statusCode >= 400) console.error('Staging API response status:', result.statusCode);
     return new Response(result.body, { status: result.statusCode, headers: result.headers });
   } catch {
     return Response.json({ error: 'Staging unavailable.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
