@@ -40,7 +40,7 @@ test('restored verifier discards Active text and obtains unavailable after withd
   active = false; page.event('pageshow', { persisted: true });
   await settle(() => page.result().startsWith('Verification unavailable.'));
   assert.equal(page.calls.length, 2);
-  assert(page.calls.every(call => call.options.cache === 'no-store' && call.options.credentials === 'omit' && call.options.method === 'POST'));
+  assert(page.calls.every(call => call.options.cache === 'no-store' && call.options.credentials === 'same-origin' && call.options.method === 'POST'));
 });
 test('hidden/offline verifier never presents old Active status; reconnect and foreground recheck', async () => {
   let reachable = true;

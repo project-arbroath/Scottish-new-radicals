@@ -19,7 +19,7 @@ async function check() {
   const requestController = new AbortController(); controller = requestController;
   const timeout = setTimeout(() => requestController.abort(), 10000);
   try {
-    const response = await fetch('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }), credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: requestController.signal });
+    const response = await fetch('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential }), credentials: 'same-origin', cache: 'no-store', referrerPolicy: 'no-referrer', signal: requestController.signal });
     if (!response.ok) throw new Error('Unavailable');
     const data = await response.json();
     if (current !== revision) return;
