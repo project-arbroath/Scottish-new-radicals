@@ -1,0 +1,32 @@
+{
+  "name": "synthetic-declaration-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "test:runtimes": "node test-runtimes.cjs",
+    "start": "node demo.cjs",
+    "mail:configure": "python3 scripts/configure-resend.py",
+    "mail:allowlist": "node scripts/configure-resend-allowlist.cjs",
+    "mail:check": "node scripts/resend-local.cjs check",
+    "start:resend": "node scripts/resend-local.cjs start",
+    "build:staging": "node staging/build.cjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1197.0",
+    "pg": "^8.16.3",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "fake-indexeddb": "^6.2.8",
+    "jsqr": "^1.4.0",
+    "linkedom": "^0.18.15",
+    "node20": "npm:node@20",
+    "node24": "npm:node@24",
+    "pngjs": "^7.0.0"
+  }
+}

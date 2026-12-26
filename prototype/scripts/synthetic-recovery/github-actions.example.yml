@@ -1,0 +1,67 @@
+# EXAMPLE ONLY: Stored outside .github/workflows, so it cannot run as a workflow.
+# This backs up an ephemeral fabricated CI database, never hosted staging or production.
+# Approval, a suitable GitHub repository, secrets, monitoring and a restore drill are
+# required before installing it. GitHub scheduled jobs can be delayed or disabled.
+name: Synthetic R2 backup experiment
+on:
+  workflow_dispatch:
+  # After explicit approval and monitoring configuration, an hourly schedule could be:
+  # schedule:
+  #   - cron: '0 * * * *'
+permissions:
+  contents: read
+jobs:
+  synthetic-backup:
+    if: ${{ vars.SYNTHETIC_R2_AUTHORIZED == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic
+          POSTGRES_DB: scheduler_synthetic_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d scheduler_synthetic_test"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      SYNTHETIC_DATABASE_URL: postgresql://postgres:synthetic@localhost:5432/scheduler_synthetic_test
+      SYNTHETIC_SNAPSHOT_DIR: /tmp/snr-github-synthetic-snapshots
+      SYNTHETIC_GPG_RECIPIENT: ${{ vars.SYNTHETIC_GPG_FINGERPRINT }}
+      GNUPGHOME: /tmp/snr-github-synthetic-gnupg
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create fabricated schema and data
+        shell: bash
+        run: |
+          set -euo pipefail
+          for migration in prototype/migrations/00{1,2,3,4,5,6,7,8}_*.up.sql; do
+            psql "$SYNTHETIC_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$migration" >/dev/null
+          done
+          psql "$SYNTHETIC_DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO declaration_private.declaration_versions VALUES ('synthetic-v1','fabricated',decode(repeat('00',32),'hex'));
+          INSERT INTO declaration_private.consent_versions VALUES ('synthetic-v1','fabricated',decode(repeat('00',32),'hex'));
+          INSERT INTO declaration_private.reference_reservations VALUES ('000000000123');
+          INSERT INTO declaration_private.declarations VALUES ('00000000-0000-4000-8000-000000000123','000000000123',now(),'email','active','synthetic-v1','synthetic-v1','explicit_checkbox_and_confirmation',now());
+          INSERT INTO declaration_private.confidential_details VALUES ('00000000-0000-4000-8000-000000000123',decode(repeat('11',32),'hex'),'{"synthetic":true}'::jsonb);
+          SQL
+      - name: Import synthetic public encryption key
+        env:
+          SYNTHETIC_GPG_PUBLIC_KEY: ${{ secrets.SYNTHETIC_GPG_PUBLIC_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SYNTHETIC_GPG_PUBLIC_KEY"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s' "$SYNTHETIC_GPG_PUBLIC_KEY" | gpg --batch --import
+      - name: Encrypt, upload and check readback
+        env:
+          SYNTHETIC_JOB_OPT_IN: 'yes'
+          SYNTHETIC_R2_ACCOUNT_ID: ${{ vars.SYNTHETIC_R2_ACCOUNT_ID }}
+          SYNTHETIC_R2_ACCESS_KEY: ${{ secrets.SYNTHETIC_R2_ACCESS_KEY }}
+          SYNTHETIC_R2_SECRET_KEY: ${{ secrets.SYNTHETIC_R2_SECRET_KEY }}
+          SYNTHETIC_HEALTHCHECK_UUID: ${{ secrets.SYNTHETIC_HEALTHCHECK_UUID }}
+        run: python3 prototype/scripts/synthetic-recovery/r2-scheduled-job.py

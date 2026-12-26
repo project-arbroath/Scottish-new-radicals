@@ -1,0 +1,36 @@
+[build]
+  command = "npm run build:staging"
+  publish = "staging-dist"
+
+[functions]
+  directory = "staging/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["pg", "qrcode"]
+  included_files = ["node_modules/**"]
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[[redirects]]
+  from = "/confirm"
+  to = "/confirm.html"
+  status = 200
+
+[[redirects]]
+  from = "/verify"
+  to = "/verify.html"
+  status = 200
+
+[[redirects]]
+  from = "/pwa/action"
+  to = "/pwa/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Robots-Tag = "noindex, nofollow"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"

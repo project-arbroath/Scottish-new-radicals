@@ -1,6 +1,36 @@
+# Synthetic Deploy Preview branch only; never merge into the production branch.
+# Root-level base installs the website build tools and isolated prototype dependencies.
 [build]
-  command = "npx @11ty/eleventy"
-  publish = "_site"
+  command = "npm ci --ignore-scripts && npm --prefix prototype ci --omit=dev --ignore-scripts && node prototype/staging/build-integrated-review.cjs --stage-output"
+  publish = "prototype/staging-integrated-dist"
+
+[functions]
+  directory = "prototype/staging/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["pg", "qrcode"]
+  included_files = ["prototype/node_modules/**"]
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "24"
+
+[[redirects]]
+  from = "/confirm"
+  to = "/confirm.html"
+  status = 200
+[[redirects]]
+  from = "/verify"
+  to = "/verify.html"
+  status = 200
+[[redirects]]
+  from = "/pwa/action"
+  to = "/pwa/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Robots-Tag = "noindex, nofollow"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"

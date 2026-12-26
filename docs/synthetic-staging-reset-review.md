@@ -1,0 +1,29 @@
+# Synthetic staging reset — conditional trial authorisation
+
+## Target and evidence
+
+Target: Supabase `new-radicals` / `declaration-staging`, project `lwqqbguupootiwhxxtns`, database `postgres`. The owner states that existing declarations are synthetic and need not be retained. Read-only inspection found five declarations, all marked withdrawn and using synthetic version labels; no personal field values were read. The known old Netlify branch `staging/synthetic-declaration` has branch-scoped staging connection configuration. A point-in-time connection snapshot showed provider services and the inspection session; it cannot prove that no other application connects intermittently. Before reset, establish and disable every writer or stop.
+
+Read-only counts: 5 declarations, 5 card credentials, 8 card sessions, 8 action tokens, 3 installation transfers and 8 lifecycle-outbox rows; 0 pending requests, confidential-detail rows, card-material rows and email-outbox rows. Separate retained records include 5 reference reservations, 13 audit events, 14 email-abuse windows and 0 mail-transport cooldowns. Counts are observations, not authority to delete a changed inventory.
+
+## Proposed deletion and retention
+
+`prototype/staging/reset-observed-synthetic.sql` is a **local review candidate only**. Subject to the authorised preflight, it locks relevant tables and checks the observed inventory and synthetic status in one transaction, then deletes the five withdrawn `synthetic-v1` declarations. Existing foreign keys cascade their 5 credentials, 8 sessions, 8 tokens, 3 transfers and 8 lifecycle-outbox rows. The expected zero-count associated tables stay empty. The script stops if counts or status change, pending work appears, the recovery guard exists, or newer withdrawal-evidence tables exist. A second run is a no-op only when the expected empty state and five reservations remain.
+
+Retain all five reservation rows, all audit and abuse-window rows, fixture versions, schema, roles and every R2 object. Never TRUNCATE, drop schema, reset a sequence, clear a recovery guard or change a bucket lock. Check full current foreign-key metadata and all external consumers again immediately before any reset; counts alone cannot prove a dependency is absent. Preserve an appropriate synthetic-only rollback snapshot if authorised. Stop rather than reapply on any mismatch or interruption.
+
+Local rehearsal used an isolated disposable PostgreSQL database with matching synthetic counts. It checked cascading deletion, retained reservation and audit rows, a successful second run, and rollback when an unexpected active declaration was introduced. It also checked refusal when a recovery guard or newer withdrawal-evidence table exists. The full local suite passed 152 tests. Nothing was reset in Supabase.
+
+## Number history and fresh trial baseline
+
+The five database reservations must stay. Read-only R2 inspection found two root markers in `snr-synthetic-numbers`, two older number markers under `snr-synthetic-backups/ledger-synthetic/numbers/`, and two withdrawal-number markers under `snr-synthetic-backups/ledger-synthetic/withdrawn-numbers/`. The six observed marker numbers are distinct from the five database reservations. Preserve them, all encrypted withdrawal evidence and existing backups. They comprise at least 11 observed historical numbers, not a proven complete inventory: earlier archives and other independent evidence may contain more.
+
+The proposed `trials/snr-website-integration-v1/issued/` prefix was not visible in the inspected bucket listing, but prefix emptiness does not make historical 12-digit numbers disjoint. Before enabling issuance, inventory all relevant legacy sources, determine which number values must be protected, and establish a fresh trial scope with verified create-once independent reservations and an auditable baseline. Check every transferred or pre-reserved number and its readback, confirm the intended prefix and all writers, and retain provenance. A list of known numbers or an empty prefix alone is not evidence that historical issuance is complete. The existing asynchronous withdrawal-export loss window remains accepted and documented; materially uncertain recovery remains blocked.
+
+## Current trial preparation and blockers
+
+The user has authorised the bounded synthetic reset and isolated preview when the preconditions pass. The local hosted API and manually invoked authenticated worker are wired to the shared database limits, restricted identities, R2 SDK transport, alerts, and a trial-scoped baseline verifier. The verifier requires a pinned independent manifest, checks the known legacy and current reservation markers, and remains blocking on missing or uncertain evidence. It does not certify historical recovery completeness. The baseline bootstrap has only been exercised with local fakes; its quiescence check must be backed by a real, enforced writer fence, not a flag or a momentary connection snapshot.
+
+An older Netlify Deploy Preview still serves the previous synthetic application and can potentially use the existing staging runtime credentials. Its ability to write must be disabled or otherwise conclusively fenced before resetting or seeding the baseline, without affecting the public production site. The restricted runtime credential does not have the administrator permissions needed for the reset or migrations. Obtain the existing administrator and approved R2 credentials through a secure channel; never place them in source or logs. Do not reset or deploy if these conditions cannot be verified.
+
+The local PostgreSQL and Node regression suite passed 161 tests, and a clean temporary build using pinned dependencies succeeded. Hosted service operations and end-to-end tests for this integrated candidate have not run. Destructive retention remains disabled; existing number reservations, R2 evidence, backups and recovery guards must be preserved.
